@@ -23,7 +23,7 @@
                             </div>
                         </div>
                     </div>
-                    <div v-if="data.status == 0 || data.status == 1"
+                    <div v-if="data.status == 0 || data.status == 1 || data.status == 10 || data.status == 20"
                          v-show="$root.rbac.updateOrder" class="order-page__nav">
                         <div @click="updateOrderFunc(data)" class="order-page__nav-item retry">
                             <svg xmlns="http://www.w3.org/2000/svg" width="20px" height="20px" viewBox="0 0 24 24" fill="none">
@@ -134,7 +134,7 @@
                             </template>
                             <div class="section__content__buttons">
                                 <div
-                                        v-if="data.status == 0 || data.status == 1"
+                                        v-if="data.status == 0 || data.status == 1 || data.status == 10 || data.status == 20"
                                         v-show="$root.rbac.updateOrder"
                                         class="order-page__nav-item retry"
                                         @click="handleEditProduct"
@@ -166,7 +166,7 @@
                                     >
                                         <template v-slot:items="props">
 
-                                            <template v-if="props.index == 0 && (data.status == 0 || data.status == 1)">
+                                            <template v-if="props.index == 0 && (data.status == 0 || data.status == 1 || data.status == 10 || data.status == 20)">
                                                 <template
                                                         v-for="(date, index) of deliveryDateArray"
                                                         :key="index"
@@ -471,7 +471,7 @@
                 </div>
                 <div
                         v-if="
-                        (data.coordination && data.status == 1) ||
+                        (data.coordination && (data.status == 1 || data.status == 10)) ||
                           data.status == 2 ||
                           data.status == 3 ||
                           data.status == 4 ||
@@ -547,7 +547,7 @@
                     >
                         <span @click="setStatusAtSupplier(data)">Передати постачальнику </span>
                     </button>
-                    <template v-if="data.status == 1">
+                    <template v-if="data.status == 1 || data.status == 10">
                         <template
                                 v-for="(item, index) in matchingStep"
                                 :key="index"

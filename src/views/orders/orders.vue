@@ -1,6 +1,12 @@
 <template>
-  <div>
-    <div class="section__content">
+  <div class="orders-root-container">
+    <!-- NEW: Redesigned Full-Page Order Card only when ?order=ID&is_new=1 -->
+    <div v-if="$route.query['order'] && $route.query['is_new'] == 1" class="order-page-wrapper">
+      <order_page_v2 :id="String($route.query['order'])" />
+    </div>
+
+    <!-- PREVIOUS: Orders List View and Side Drawer Modal when is_new != 1 -->
+    <div v-else class="section__content">
       <v-dialog
         v-model="dialogDesc"
         width="500"
@@ -319,17 +325,18 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
-    <div v-if="modalOrder" @click.self="closeOrder" class="order-modal__wrap">
-      <div @click="closeOrder" class="order-modal__close">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20px" height="20px" viewBox="0 0 24 24" fill="none">
-          <path d="M20.7457 3.32851C20.3552 2.93798 19.722 2.93798 19.3315 3.32851L12.0371 10.6229L4.74275 3.32851C4.35223 2.93798 3.71906 2.93798 3.32854 3.32851C2.93801 3.71903 2.93801 4.3522 3.32854 4.74272L10.6229 12.0371L3.32856 19.3314C2.93803 19.722 2.93803 20.3551 3.32856 20.7457C3.71908 21.1362 4.35225 21.1362 4.74277 20.7457L12.0371 13.4513L19.3315 20.7457C19.722 21.1362 20.3552 21.1362 20.7457 20.7457C21.1362 20.3551 21.1362 19.722 20.7457 19.3315L13.4513 12.0371L20.7457 4.74272C21.1362 4.3522 21.1362 3.71903 20.7457 3.32851Z" fill="#0F0F0F"/>
-        </svg>
-      </div>
-      <div class="order-modal__container">
-        <order_page :id="$route.query['order']" />
+      <!-- PREVIOUS Side Drawer Modal -->
+      <div v-if="modalOrder && $route.query['is_new'] != 1" @click.self="closeOrder" class="order-modal__wrap">
+        <div @click="closeOrder" class="order-modal__close">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20px" height="20px" viewBox="0 0 24 24" fill="none">
+            <path d="M20.7457 3.32851C20.3552 2.93798 19.722 2.93798 19.3315 3.32851L12.0371 10.6229L4.74275 3.32851C4.35223 2.93798 3.71906 2.93798 3.32854 3.32851C2.93801 3.71903 2.93801 4.3522 3.32854 4.74272L10.6229 12.0371L3.32856 19.3314C2.93803 19.722 2.93803 20.3551 3.32856 20.7457C3.71908 21.1362 4.35225 21.1362 4.74277 20.7457L12.0371 13.4513L19.3315 20.7457C19.722 21.1362 20.3552 21.1362 20.7457 20.7457C21.1362 20.3551 21.1362 19.722 20.7457 19.3315L13.4513 12.0371L20.7457 4.74272C21.1362 4.3522 21.1362 3.71903 20.7457 3.32851Z" fill="#0F0F0F"/>
+          </svg>
+        </div>
+        <div class="order-modal__container">
+          <order_page :id="$route.query['order']" />
+        </div>
       </div>
     </div>
-  </div>
 </template>
 
 <script>
@@ -337,13 +344,15 @@ import { mapGetters } from "vuex"
 // import create_order from "@/views/orders/create-order"
 import change_product from "@/views/orders/change-product"
 import order_page from "@/views/orders/order__page"
+import order_page_v2 from "@/views/orders/order__page__v2"
 
 export default {
   name: "Orders",
   components: {
     // create_order,
     change_product,
-    order_page
+    order_page,
+    order_page_v2
   },
   data() {
     return {
@@ -430,7 +439,7 @@ export default {
     },
     $route(to, from) {
         if (to != from) {
-            if (this.$route.query['order']) {
+            if (this.$route.query['order'] && this.$route.query['is_new'] != 1) {
                 this.modalOrder = true
                 document.documentElement.classList.add('overflow-hidden');
             } else {
@@ -445,9 +454,8 @@ export default {
     ...mapGetters("user", ["currentUser"])
   },
   mounted() {
-      if (this.$route.query['order']) {
+      if (this.$route.query['order'] && this.$route.query['is_new'] != 1) {
           this.modalOrder = true
-          console.log(this.modalOrder)
           document.documentElement.classList.add('overflow-hidden');
       } else {
           this.modalOrder = false
@@ -468,7 +476,7 @@ export default {
       })
     },
       handleKeyDown(event) {
-          if (event.keyCode === 27 && this.modalOrder) {
+          if (event.keyCode === 27 && (this.modalOrder || this.$route.query['order'])) {
               this.closeOrder()
           }
       },
@@ -746,12 +754,21 @@ export default {
       this.$emit("listUpdated", false)
     },
     goToOrder(id) {
-        document.documentElement.classList.add('overflow-hidden');
-        return this.$router.push("/orders?order=" + id)
+        if (this.$route.query.is_new == 1) {
+            document.documentElement.classList.remove('overflow-hidden');
+            return this.$router.push("/orders?order=" + id + "&is_new=1")
+        } else {
+            document.documentElement.classList.add('overflow-hidden');
+            return this.$router.push("/orders?order=" + id)
+        }
     },
     closeOrder() {
         document.documentElement.classList.remove('overflow-hidden');
-        this.$router.push("/orders")
+        if (this.$route.query.is_new == 1) {
+            this.$router.push("/orders?is_new=1")
+        } else {
+            this.$router.push("/orders")
+        }
     },
     setStatusOnApprove(item) {
       this.$api
@@ -843,6 +860,20 @@ export default {
   .filter-row
     display: flex
     flex-wrap: wrap
+  .orders-root-container
+    width: 100%
+    max-width: 100%
+    min-width: 0
+    box-sizing: border-box
+
+  .order-page-wrapper
+    width: 100%
+    max-width: 100%
+    min-width: 0
+    box-sizing: border-box
+    overflow-x: hidden
+    min-height: 100vh
+    background: #f8f9fa
   .order-modal__close
     position: absolute
     top: 20px
@@ -877,7 +908,7 @@ export default {
     z-index: 1000
     padding: 0
     background: #ffffff
-    box-shadow: rgba(100, 100, 111, 0.2) 0px 7px 29px 0px
+    box-shadow: 0px 7px 29px 0px rgba(100, 100, 111, 0.2)
     position: absolute
     top: 105%
     left: 0

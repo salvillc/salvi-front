@@ -185,7 +185,10 @@ export default {
         suppressScrollX: false,
         wheelPropagation: false,
         swipeEasing: true
-      }
+      },
+      _hasHistoryState: false,
+      _isHandlingPopState: false,
+      _isIgnoringNextPopState: false
     }
   },
   computed: {
@@ -196,17 +199,56 @@ export default {
   },
   watch: {
     bodyMin(ctx) {
-      if (
-        this.$store.getters["params/mobileView"] &&
-        this.isCollapsed == true
-      ) {
-        this.isCollapsed = false
-      } else {
-        this.isCollapsed = !ctx
-      }
+      this.isCollapsed = !ctx
     },
     collapsed(val) {
       this.isCollapsed = val
+    },
+    isCollapsed(val) {
+      if (!val) {
+        if (
+          (window.innerWidth <= 960 || this.$store.getters["params/mobileView"]) &&
+          !this._hasHistoryState &&
+          !this._isHandlingPopState
+        ) {
+          try {
+            const currentState = window.history.state || {}
+            window.history.pushState(
+              { ...currentState, sidebarMenuOpen: true },
+              "",
+              window.location.href
+            )
+            this._hasHistoryState = true
+          } catch (e) {
+            console.warn(e)
+          }
+        }
+      } else {
+        if (this._hasHistoryState && !this._isHandlingPopState) {
+          this._hasHistoryState = false
+          this._isIgnoringNextPopState = true
+          window.history.back()
+        }
+        this._hasHistoryState = false
+      }
+    },
+    $route() {
+      this._hasHistoryState = false
+      this._isHandlingPopState = false
+      this._isIgnoringNextPopState = false
+    }
+  },
+  mounted() {
+    window.addEventListener("popstate", this.handlePopState)
+  },
+  beforeDestroy() {
+    window.removeEventListener("popstate", this.handlePopState)
+    if (this._hasHistoryState) {
+      this._hasHistoryState = false
+      if (window.history.state && window.history.state.sidebarMenuOpen) {
+        this._isIgnoringNextPopState = true
+        window.history.back()
+      }
     }
   },
   created() {
@@ -277,7 +319,48 @@ export default {
     onActiveShow(uid) {
       this.activeShow = uid
     },
+    handlePopState() {
+      if (this._isIgnoringNextPopState) {
+        this._isIgnoringNextPopState = false
+        return
+      }
+      if (!this.isCollapsed) {
+        this._hasHistoryState = false
+        this.closeSidebar()
+      }
+    },
+    closeSidebar() {
+      this._isHandlingPopState = true
+      this.isCollapsed = true
+      this.setCollaps({
+        ctx: false
+      })
+      window.localStorage.setItem("bodyMin", false)
+      this.$nextTick(() => {
+        this._isHandlingPopState = false
+      })
+    },
     onItemClick(event, item) {
+      if (item && item.href && !item.child) {
+        if (this._hasHistoryState) {
+          this._hasHistoryState = false
+          if (this.$route.fullPath !== item.href) {
+            if (event && event.preventDefault) {
+              event.preventDefault()
+            }
+            this.closeSidebar()
+            this.$router.replace(item.href).catch(() => {})
+            return
+          } else {
+            if (window.history.state && window.history.state.sidebarMenuOpen) {
+              this._isIgnoringNextPopState = true
+              window.history.back()
+            }
+            this.closeSidebar()
+            return
+          }
+        }
+      }
       this.$emit("itemClick", event, item)
     }
   },
