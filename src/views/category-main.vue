@@ -438,6 +438,7 @@
 
     svg {
       margin-left: auto;
+      flex-shrink: 0;
       path {
         transition: all ease-in-out .3s;
       }
@@ -463,10 +464,18 @@
     @media (max-width: 1200px) {
       width: 48%;
     }
+
+    @media (max-width: 768px) {
+      width: 100%;
+      padding: 10px 20px 10px 20px;
+    }
   }
   .home__category-item-icon {
     width: 64px;
     height: 64px;
+    min-width: 64px;
+    min-height: 64px;
+    flex-shrink: 0;
     overflow: hidden;
     border-radius: 50px;
     background: #e9e9e9;
@@ -496,6 +505,7 @@
     font-weight: 600;
     transition: all ease-in-out .3s;
     color: #222222;
+    padding-right: 10px;
   }
   .home__slider-section {
     padding-top: 50px;

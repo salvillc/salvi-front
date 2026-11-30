@@ -164,7 +164,7 @@
                   </svg>
                 </div>
                 <div v-show="expandedGroups[group.id]" class="filter-group__body">
-                  <label v-for="val in group.values" :key="val.id" class="filter-checkbox">
+                  <label v-for="val in getVisibleGroupValues(group)" :key="val.id" class="filter-checkbox">
                     <input
                             type="checkbox"
                             :checked="isChecked(group.id, val.id)"
@@ -174,6 +174,14 @@
                     <span class="filter-checkbox__label">{{ val.value }}</span>
                     <span class="filter-checkbox__count">{{ val.count }}</span>
                   </label>
+                  <button
+                    v-if="hasMoreGroupValues(group)"
+                    type="button"
+                    class="filter-group__more"
+                    @click="toggleGroupValues(group.id)"
+                  >
+                    {{ isGroupValuesExpanded(group.id) ? 'Згорнути' : 'Показати більше' }}
+                  </button>
                 </div>
               </div>
             </div>
@@ -289,18 +297,23 @@
             </div>
 
             <div v-if="!item.deleted" class="price__wrap">
-              <div class="price">
-                <template v-if="item.discount_price && item.discount_price != '0.00'">
-                  <span class="new-price">{{ item.price }} &#8372; </span>
-                  <span class="old">{{ item.discount_price }} &#8372; </span>
-                </template>
-                <span v-else>{{ item.price }} &#8372; </span>
-                <v-tooltip v-if="item.isSpecificationProduct" top max-width="320px">
-                  <span>Товар зi спецiфiкацii</span>
-                  <span slot="activator" class="icon__isSpec">
-                    <font-awesome-icon :icon="['fas', 'tag']" />
-                  </span>
-                </v-tooltip>
+              <div class="price__col">
+                <div class="price">
+                  <template v-if="item.discount_price && item.discount_price != '0.00'">
+                    <span class="new-price">{{ item.price }} &#8372; </span>
+                    <span class="old">{{ item.discount_price }} &#8372; </span>
+                  </template>
+                  <span v-else>{{ item.price }} &#8372; </span>
+                  <v-tooltip v-if="item.isSpecificationProduct" top max-width="320px">
+                    <span>Товар зi спецiфiкацii</span>
+                    <span slot="activator" class="icon__isSpec">
+                      <font-awesome-icon :icon="['fas', 'tag']" />
+                    </span>
+                  </v-tooltip>
+                </div>
+                <div v-if="getUnitPrice(item) !== null" class="price__per-unit">
+                  {{ getUnitPrice(item) | price-break }} &#8372;/шт
+                </div>
               </div>
               <div class="multiplicity__wrap">
                 <div v-if="item.multiplicity > 1" class="multiplicity__container">
@@ -498,7 +511,7 @@
                     </svg>
                   </div>
                   <div v-show="expandedGroups[group.id]" class="filter-group__body">
-                    <label v-for="val in group.values" :key="'m-' + val.id" class="filter-checkbox">
+                    <label v-for="val in getVisibleGroupValues(group)" :key="'m-' + val.id" class="filter-checkbox">
                       <input
                               type="checkbox"
                               :checked="isChecked(group.id, val.id)"
@@ -508,6 +521,14 @@
                       <span class="filter-checkbox__label">{{ val.value }}</span>
                       <span class="filter-checkbox__count">{{ val.count }}</span>
                     </label>
+                    <button
+                      v-if="hasMoreGroupValues(group)"
+                      type="button"
+                      class="filter-group__more"
+                      @click="toggleGroupValues(group.id)"
+                    >
+                      {{ isGroupValuesExpanded(group.id) ? 'Згорнути' : 'Показати більше' }}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -607,6 +628,7 @@
 import { mapGetters, mapActions } from "vuex"
 import CardLoad from "../../components/CardLoad"
 import ModalExceeds from "../../components/modalExceeds"
+import { getUnitPrice } from "../../utils/productPrice"
 import moment from "moment"
 import 'lazysizes'
 import router from "../../router";
@@ -701,6 +723,8 @@ export default {
       priceRange: { min: null, max: null },
       priceSelected: { min: null, max: null },
       expandedGroups: {},
+      expandedFilterValues: {},
+      filterValuesLimit: 15,
       filtersMobileOpen: false,
       suppressRouteFetch: false,
   }),
@@ -838,6 +862,7 @@ export default {
     }
   },
   methods: {
+      getUnitPrice,
       loadPopularCategoryList() {
         if (this.$route.name !== 'must_see' && this.$route.name !== 'popular') {
           return
@@ -1605,11 +1630,47 @@ export default {
             true
           )
         }
+        if (f && f.id !== undefined && Array.isArray(f.values) && f.values.length > this.filterValuesLimit) {
+          const gid = String(f.id)
+          const hasSelectedHidden = f.values
+            .slice(this.filterValuesLimit)
+            .some(val => this.isChecked(gid, val.id))
+          if (hasSelectedHidden && !this.expandedFilterValues[gid]) {
+            this.$set(this.expandedFilterValues, gid, true)
+          }
+        }
       })
 
       if (priceObj && !('price' in this.expandedGroups)) {
         this.$set(this.expandedGroups, 'price', true)
       }
+    },
+
+    isGroupValuesExpanded(groupId) {
+      return !!this.expandedFilterValues[String(groupId)]
+    },
+
+    hasMoreGroupValues(group) {
+      return !!(group && Array.isArray(group.values) && group.values.length > this.filterValuesLimit)
+    },
+
+    getVisibleGroupValues(group) {
+      if (!group || !Array.isArray(group.values)) {
+        return []
+      }
+      if (this.isGroupValuesExpanded(group.id) || group.values.length <= this.filterValuesLimit) {
+        return group.values
+      }
+      return group.values.slice(0, this.filterValuesLimit)
+    },
+
+    toggleGroupValues(groupId) {
+      const gid = String(groupId)
+      this.$set(
+        this.expandedFilterValues,
+        gid,
+        !this.expandedFilterValues[gid]
+      )
     },
 
     toggleGroup(groupId) {
@@ -2077,6 +2138,30 @@ export default {
     }
   }
 
+  @media (max-width: 768px) {
+    .header-nav {
+      flex-wrap: wrap;
+      gap: 10px 12px;
+
+      &__title {
+        flex: 0 0 100%;
+        width: 100%;
+        font-size: 22px;
+        line-height: 1.25;
+      }
+
+      &__total {
+        padding-left: 0;
+        padding-top: 0;
+        font-size: 14px;
+      }
+
+      &__sort {
+        margin-left: auto;
+      }
+    }
+  }
+
   .item__top {
     position: absolute;
     top: 10px;
@@ -2486,6 +2571,22 @@ export default {
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .filter-group__more {
+    align-self: flex-start;
+    padding: 2px 0 0;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 500;
+    color: #2A8B1A;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .filter-group__more:hover {
+    text-decoration: underline;
   }
 
   .filter-checkbox {

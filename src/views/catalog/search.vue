@@ -20,8 +20,27 @@
       <div>
         Результати пошуку за запитом: "{{ this.$route.query.query || '' }}"
       </div>
-      <div></div>
-      <div style="display: flex; flex-direction: column; align-items: flex-end">
+      <div class="catalog__location-wrap">
+        <div v-if="specification.length && locationName" class="location__title">
+          <div class="label">Локацiя:</div>
+          <div class="name">
+            <b class="ellipsis">{{ locationName }}</b>
+            <v-btn
+              v-if="
+                (location_id || (selectedId != undefined && selectedId)) &&
+                  listLocations.length > 1 &&
+                  specification.length
+              "
+              icon
+              flat
+              color="#19B200"
+              @click="locationModal = true"
+            >
+              <v-icon size="14">create</v-icon>
+            </v-btn>
+          </div>
+        </div>
+
         <v-dialog
           v-if="specification.length"
           v-model="locationModal"
@@ -29,27 +48,6 @@
           persistent
           max-width="705px"
         >
-          <template v-slot:activator="{ on }">
-            <div v-if="locationName" class="location__title">
-              <div class="label">Локацiя:</div>
-              <div class="name">
-                <b class="ellipsis">{{ locationName }}</b>
-                <v-btn
-                  v-if="
-                (location_id || (selectedId != undefined && selectedId)) &&
-                  listLocations.length > 1 &&
-                  specification.length
-              "
-                  icon
-                  flat
-                  color="#19B200"
-                  @click="locationModal = true"
-                >
-                  <v-icon size="14">create</v-icon>
-                </v-btn>
-              </div>
-            </div>
-          </template>
           <v-card>
             <v-card-title>
               <span class="headline">Вибір локації</span>

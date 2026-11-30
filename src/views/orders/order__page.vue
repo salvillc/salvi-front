@@ -245,7 +245,7 @@
                                                         {{ props.item.quantity }}
                                                     </div>
                                                 </td>
-                                                <td class="text-xs-right" width="50%"><b>{{ props.item.total_sum | price-break }}₴</b></td>
+                                                <td class="text-xs-right" width="50%"><b>{{ props.item.total_sum | price-break }} ₴</b></td>
                                             </tr>
                                             <tr v-if="props.item.custom" class="custom_product">
                                                 <td class="text-xs-left" style="padding-left: 13px; padding-right: 36px;">
@@ -291,7 +291,7 @@
                                                         <span>{{ props.item.quantity }}</span>
                                                     </div>
                                                 </td>
-                                                <td class="text-xs-right" width="50%"><b>{{ props.item.total_sum | price-break }}₴</b></td>
+                                                <td class="text-xs-right" width="50%"><b>{{ props.item.total_sum | price-break }} ₴</b></td>
                                             </tr>
                                             <tr
                                                     v-if="!props.item.custom && props.item.product == null"
@@ -318,7 +318,7 @@
                                                         {{ props.item.quantity }}
                                                     </div>
                                                 </td>
-                                                <td class="text-xs-right" width="50%"><b>{{ props.item.total_sum | price-break }}₴</b></td>
+                                                <td class="text-xs-right" width="50%"><b>{{ props.item.total_sum | price-break }} ₴</b></td>
                                             </tr>
                                         </template>
                                     </v-data-table>
@@ -384,7 +384,7 @@
                                                             {{props.item.quantity}}
                                                         </div>
                                                     </td>
-                                                    <td class="text-xs-right" style="width: 50%;"><b>{{ props.item.total_sum | price-break }}₴</b></td>
+                                                    <td class="text-xs-right" style="width: 50%;"><b>{{ props.item.total_sum | price-break }} ₴</b></td>
                                                 </tr>
                                             </template>
                                         </v-data-table>
@@ -449,7 +449,7 @@
                                                             {{props.item.quantity}}
                                                         </div>
                                                     </td>
-                                                    <td class="text-xs-right" style="width: 50%;"><b>{{ props.item.total_sum | price-break }}₴</b></td>
+                                                    <td class="text-xs-right" style="width: 50%;"><b>{{ props.item.total_sum | price-break }} ₴</b></td>
                                                 </tr>
                                             </template>
                                         </v-data-table>
@@ -514,7 +514,7 @@
                         Сума замовлення
                     </div>
                     <div v-if="data.total_sum"  class="order-page__footer-total-text">
-                        {{ data.total_sum | price-break }}₴
+                        {{ data.total_sum | price-break }} ₴
                     </div>
                 </div>
                 <div class="section__content footer__order-page">
@@ -1150,7 +1150,7 @@
                                                     {{props.item.quantity}}
                                                 </div>
                                             </td>
-                                            <td class="text-xs-left">{{ props.item.total_sum | price-break }}₴</td>
+                                            <td class="text-xs-left">{{ props.item.total_sum | price-break }} ₴</td>
                                         </tr>
                                     </template>
                                 </v-data-table>
@@ -1217,7 +1217,7 @@
                                                     {{props.item.quantity}}
                                                 </div>
                                             </td>
-                                            <td class="text-xs-left">{{ props.item.total_sum | price-break }}₴</td>
+                                            <td class="text-xs-left">{{ props.item.total_sum | price-break }} ₴</td>
                                         </tr>
                                     </template>
                                 </v-data-table>

@@ -303,10 +303,10 @@
                                     <div v-if="!update && !copy" class="delivery-info_edit" @click="toBascket">Редагувати</div>
                                     <div class="delivery-info_count">{{products.length}} товарів на суму</div>
                                 </div>
-                                <div class="delivery-info_price">Загальна сума <span> {{this.totalSum | price-break}}₴</span></div>
-                                <div v-if="model.budget_id" class="delivery-info_budget">Доступний бюджет <span> {{this.availableBudget | price-break}}₴</span></div>
+                                <div class="delivery-info_price">Загальна сума <span> {{this.totalSum | price-break}} ₴</span></div>
+                                <div v-if="model.budget_id" class="delivery-info_budget">Доступний бюджет <span> {{this.availableBudget | price-break}} ₴</span></div>
                                 <div v-if="budgetExceeded" :class="['delivery-info_budget-info', budget_restriction && 'restriction']">
-                                    Йой! Нажаль Ваше замовлення перевищує доступний залишок за бюдетом на <span> {{this.differenceBudget | price-break}}₴</span> !
+                                    Йой! Нажаль Ваше замовлення перевищує доступний залишок за бюдетом на <span> {{this.differenceBudget | price-break}} ₴</span> !
                                     <div v-if="budget_restriction">Для продовження оформлення замовлення, будь-ласка, поверніться до корзини та відредагуйте замовлення</div>
                                 </div>
                                 <div v-if="budgetExceeded && !update" class="delivery-info__edit-btn" @click="toBascket">Редагувати замовлення</div>

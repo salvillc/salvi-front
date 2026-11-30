@@ -18,29 +18,32 @@
         </v-tooltip>
       </v-btn>
       <div class="section__content__head">
-        <div v-if="specialBread" class="breadcrumbCatalog">
-          <span>{{specialBread}}</span>
-        </div>
-        <div v-else-if="categoryData == null" class="breadcrumbCatalog">
-          <span>Каталог</span>
-        </div>
-        <div v-else class="breadcrumbCatalog">
-          <span v-for="(item, index) in categoryData.breadcrumbs"
-                :key="index">
-            <router-link v-if="(index + 1) != categoryData.breadcrumbs.length" :to="item.link">
-              {{ item.name }}
-            </router-link>
-            <span v-else>
-              {{ item.name }}
-            </span>
+        <BreadcrumbCatalog
+          :special-bread="specialBread"
+          :category-data="categoryData"
+        />
 
-            <svg v-if="(index + 1) != categoryData.breadcrumbs.length" width="6" height="8" viewBox="0 0 6 8" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M2.41494 3.82845L0.293045 1.70731C-0.0974997 1.3169 -0.0975876 0.68375 0.29275 0.293137C0.683233 -0.0976231 1.31667 -0.0978158 1.70729 0.292806L5.24294 3.82845L1.70729 7.36409C1.31667 7.75471 0.683233 7.75452 0.29275 7.36376C-0.0975876 6.97315 -0.0975004 6.34 0.293044 5.94959L2.41494 3.82845Z" fill="#269447"/>
-            </svg>
-          </span>
-        </div>
+        <div class="catalog__location-wrap">
+          <div v-if="specification.length && locationName" class="location__title">
+            <div class="label">Локацiя:</div>
+            <div class="name">
+              <b class="ellipsis">{{ locationName }}</b>
+              <v-btn
+                v-if="
+                  (location_id || (selectedId != undefined && selectedId)) &&
+                    listLocations.length > 1 &&
+                    specification.length
+                "
+                icon
+                flat
+                color="#19B200"
+                @click="locationModal = true"
+              >
+                <v-icon size="14">create</v-icon>
+              </v-btn>
+            </div>
+          </div>
 
-        <div style="display: flex; flex-direction: column; align-items: flex-end">
           <v-dialog
             v-if="specification.length"
             v-model="locationModal"
@@ -48,27 +51,6 @@
             persistent
             max-width="400px"
           >
-            <template v-slot:activator="{ on }">
-              <div v-if="locationName" class="location__title">
-                <div class="label">Локацiя:</div>
-                <div class="name">
-                  <b class="ellipsis">{{ locationName }}</b>
-                  <v-btn
-                    v-if="
-                      (location_id || (selectedId != undefined && selectedId)) &&
-                        listLocations.length > 1 &&
-                        specification.length
-                    "
-                    icon
-                    flat
-                    color="#19B200"
-                    @click="locationModal = true"
-                  >
-                    <v-icon size="14">create</v-icon>
-                  </v-btn>
-                </div>
-              </div>
-            </template>
             <v-card>
               <v-card-title>
                 <span class="headline">Вибір локації</span>
@@ -252,6 +234,7 @@
 import filterCategory from "./filterCategory"
 import catalog__table from "./catalog__table.vue"
 import catalog__tile from "./catalog__tile.vue"
+import BreadcrumbCatalog from "../../components/catalog/BreadcrumbCatalog.vue"
 import error_page from "../404"
 import create_order from "@/views/orders/create-order"
 import moment from "moment"
@@ -262,7 +245,7 @@ import store from "../../store"
 export default {
   name: "Users",
   // eslint-disable-next-line vue/no-unused-components
-  components: { catalog__table, catalog__tile, create_order, filterCategory, error_page },
+  components: { catalog__table, catalog__tile, create_order, filterCategory, error_page, BreadcrumbCatalog },
   data() {
     return {
       specialBread: null,
