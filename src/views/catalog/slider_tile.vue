@@ -134,23 +134,18 @@
                     </div>
 
                     <div v-if="!item.deleted" class="price__wrap">
-                      <div class="price__col">
-                        <div class="price">
-                          <template v-if="item.discount_price && item.discount_price != '0.00'">
-                            <span class="new-price">{{ item.price }} &#8372; </span>
-                            <span class="old">{{ item.discount_price }} &#8372; </span>
-                          </template>
-                          <span v-else>{{ item.price }} &#8372; </span>
-                          <v-tooltip v-if="item.isSpecificationProduct" top max-width="320px">
-                            <span>Товар зi спецiфiкацii</span>
-                            <span slot="activator" class="icon__isSpec">
-                              <font-awesome-icon :icon="['fas', 'tag']" />
-                            </span>
-                          </v-tooltip>
-                        </div>
-                        <div v-if="getUnitPrice(item) !== null" class="price__per-unit">
-                          {{ getUnitPrice(item) | price-break }} &#8372;/шт
-                        </div>
+                      <div class="price">
+                        <template v-if="item.discount_price && item.discount_price != '0.00'">
+                          <span class="new-price">{{ item.price }} &#8372; </span>
+                          <span class="old">{{ item.discount_price }} &#8372; </span>
+                        </template>
+                        <span v-else>{{ item.price }} &#8372; </span>
+                        <v-tooltip v-if="item.isSpecificationProduct" top max-width="320px">
+                          <span>Товар зi спецiфiкацii</span>
+                          <span slot="activator" class="icon__isSpec">
+                            <font-awesome-icon :icon="['fas', 'tag']" />
+                          </span>
+                        </v-tooltip>
                       </div>
                       <div class="multiplicity__wrap">
                         <div v-if="item.multiplicity > 1" class="multiplicity__container">
@@ -316,7 +311,6 @@
   import { mapGetters, mapActions } from "vuex"
   import CardLoad from "../../components/CardLoad"
   import ModalExceeds from "../../components/modalExceeds"
-  import { getUnitPrice } from "../../utils/productPrice"
   import moment from "moment"
   import 'lazysizes'
 
@@ -529,7 +523,6 @@
     },
 
     methods: {
-      getUnitPrice,
       setImageError(item) {
         this.$set(item, "imageError", true);
       },
