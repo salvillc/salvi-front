@@ -158,30 +158,27 @@
             <div v-for="group in groupFilters" :key="group.id" class="filter-group-container">
               <div v-if="group.values && group.values.length" class="filter-group">
                 <div class="filter-group__header" @click="toggleGroup(group.id)">
-                  <span>{{ group.name }}</span>
+                  <span class="filter-group__title-wrap">
+                    <span>{{ group.name }}</span>
+                    <span v-if="getGroupSelectedCount(group.id) > 0" class="filter-group__selected-count">
+                      {{ getGroupSelectedCount(group.id) }}
+                    </span>
+                  </span>
                   <svg :class="['filter-group__arrow', expandedGroups[group.id] && 'open']" width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M1 1L5 5L9 1" stroke="#A4A4A5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 </div>
-                <div v-show="expandedGroups[group.id]" class="filter-group__body">
-                  <label v-for="val in getVisibleGroupValues(group)" :key="val.id" class="filter-checkbox">
-                    <input
-                            type="checkbox"
-                            :checked="isChecked(group.id, val.id)"
-                            @change="toggleFilterValue(group.id, val.id)"
-                    />
-                    <span class="filter-checkbox__box"></span>
-                    <span class="filter-checkbox__label">{{ val.value }}</span>
-                    <span class="filter-checkbox__count">{{ val.count }}</span>
-                  </label>
-                  <button
-                    v-if="hasMoreGroupValues(group)"
-                    type="button"
-                    class="filter-group__more"
-                    @click="toggleGroupValues(group.id)"
-                  >
-                    {{ isGroupValuesExpanded(group.id) ? 'Згорнути' : 'Показати більше' }}
-                  </button>
+                <div v-show="expandedGroups[group.id]">
+                  <FilterGroupBody
+                    :group="group"
+                    :selected-ids="selectedFilters[String(group.id)] || []"
+                    :expanded-more="isGroupValuesExpanded(group.id)"
+                    :values-limit="filterValuesLimit"
+                    id-prefix="d"
+                    @toggle-value="toggleFilterValue"
+                    @set-values="setFilterValues"
+                    @toggle-more="toggleGroupValues"
+                  />
                 </div>
               </div>
             </div>
@@ -198,6 +195,45 @@
         </div>
 
         <div class="catalog__content">
+          <div v-if="quickFilterChips.length" class="jf-bar">
+            <div class="jf-chips" role="group" :aria-label="quickFilterAriaLabel">
+              <button
+                type="button"
+                :class="['jf-chip', 'jf-chip-all', isQuickAllActive && 'on']"
+                :aria-pressed="isQuickAllActive ? 'true' : 'false'"
+                @click="clearQuickFilters"
+              >
+                Усі
+              </button>
+              <button
+                v-for="chip in visibleQuickChips"
+                :key="'q-' + chip.group.id + '-' + chip.val.id"
+                type="button"
+                :class="['jf-chip', isChecked(chip.group.id, chip.val.id) && 'on']"
+                :aria-pressed="isChecked(chip.group.id, chip.val.id) ? 'true' : 'false'"
+                @click="toggleQuickChip(chip.group, chip.val.id)"
+              >
+                {{ chip.val.value }} <small>{{ chip.val.count }}</small>
+              </button>
+              <button
+                v-if="quickFilterChips.length > quickChipsLimit"
+                type="button"
+                class="jf-chip jf-chip-more"
+                @click="quickChipsExpanded = !quickChipsExpanded"
+              >
+                {{ quickChipsExpanded ? 'Згорнути' : 'Ще ' + (quickFilterChips.length - quickChipsLimit) }}
+              </button>
+              <button
+                v-if="activeFiltersCount || radiosSpecification"
+                type="button"
+                class="jf-reset jf-reset-chip"
+                @click="resetFilters"
+              >
+                Скинути все
+              </button>
+            </div>
+          </div>
+
           <div
                   v-if="dataTable.length == 0 && !loadingProduct"
                   class="default-title__card"
@@ -500,30 +536,27 @@
               <div v-for="group in groupFilters" :key="'m-' + group.id" class="filter-group-container">
                 <div v-if="group.values && group.values.length" class="filter-group">
                   <div class="filter-group__header" @click="toggleGroup(group.id)">
-                    <span>{{ group.name }}</span>
+                    <span class="filter-group__title-wrap">
+                      <span>{{ group.name }}</span>
+                      <span v-if="getGroupSelectedCount(group.id) > 0" class="filter-group__selected-count">
+                        {{ getGroupSelectedCount(group.id) }}
+                      </span>
+                    </span>
                     <svg :class="['filter-group__arrow', expandedGroups[group.id] && 'open']" width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M1 1L5 5L9 1" stroke="#A4A4A5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                   </div>
-                  <div v-show="expandedGroups[group.id]" class="filter-group__body">
-                    <label v-for="val in getVisibleGroupValues(group)" :key="'m-' + val.id" class="filter-checkbox">
-                      <input
-                              type="checkbox"
-                              :checked="isChecked(group.id, val.id)"
-                              @change="toggleFilterValue(group.id, val.id)"
-                      />
-                      <span class="filter-checkbox__box"></span>
-                      <span class="filter-checkbox__label">{{ val.value }}</span>
-                      <span class="filter-checkbox__count">{{ val.count }}</span>
-                    </label>
-                    <button
-                      v-if="hasMoreGroupValues(group)"
-                      type="button"
-                      class="filter-group__more"
-                      @click="toggleGroupValues(group.id)"
-                    >
-                      {{ isGroupValuesExpanded(group.id) ? 'Згорнути' : 'Показати більше' }}
-                    </button>
+                  <div v-show="expandedGroups[group.id]">
+                    <FilterGroupBody
+                      :group="group"
+                      :selected-ids="selectedFilters[String(group.id)] || []"
+                      :expanded-more="isGroupValuesExpanded(group.id)"
+                      :values-limit="filterValuesLimit"
+                      id-prefix="m"
+                      @toggle-value="toggleFilterValue"
+                      @set-values="setFilterValues"
+                      @toggle-more="toggleGroupValues"
+                    />
                   </div>
                 </div>
               </div>
@@ -623,13 +656,14 @@
 import { mapGetters, mapActions } from "vuex"
 import CardLoad from "../../components/CardLoad"
 import ModalExceeds from "../../components/modalExceeds"
+import FilterGroupBody from "../../components/catalog/FilterGroupBody"
 import moment from "moment"
 import 'lazysizes'
 import router from "../../router";
 
 export default {
   name: "CatalogTile",
-  components: { CardLoad, ModalExceeds },
+  components: { CardLoad, ModalExceeds, FilterGroupBody },
   props: [
     "search",
     "isActive",
@@ -719,6 +753,8 @@ export default {
       expandedGroups: {},
       expandedFilterValues: {},
       filterValuesLimit: 15,
+      quickChipsLimit: 9,
+      quickChipsExpanded: false,
       filtersMobileOpen: false,
       suppressRouteFetch: false,
   }),
@@ -727,6 +763,35 @@ export default {
     ...mapGetters("user", ["currentUser"]),
     groupFilters() {
       return this.filters.filter(f => f && f.values)
+    },
+    quickFilterGroups() {
+      return this.groupFilters.filter(
+        f => f && f.code !== 'price' && f.is_quick && Array.isArray(f.values) && f.values.length
+      )
+    },
+    quickFilterAriaLabel() {
+      return this.quickFilterGroups.map(g => g.name).filter(Boolean).join(', ') || 'Швидкі фільтри'
+    },
+    quickFilterChips() {
+      const chips = []
+      this.quickFilterGroups.forEach(group => {
+        group.values.forEach(val => {
+          chips.push({ group, val })
+        })
+      })
+      return chips
+    },
+    visibleQuickChips() {
+      if (this.quickChipsExpanded || this.quickFilterChips.length <= this.quickChipsLimit) {
+        return this.quickFilterChips
+      }
+      return this.quickFilterChips.slice(0, this.quickChipsLimit)
+    },
+    isQuickAllActive() {
+      return !this.quickFilterGroups.some(group => {
+        const arr = this.selectedFilters[String(group.id)]
+        return Array.isArray(arr) && arr.length > 0
+      })
     },
     priceFilterObj() {
       return this.filters.find(f => f && f.code === 'price')
@@ -1637,24 +1702,19 @@ export default {
       if (priceObj && !('price' in this.expandedGroups)) {
         this.$set(this.expandedGroups, 'price', true)
       }
+
+      if (this.quickFilterChips.length > this.quickChipsLimit) {
+        const hasHiddenQuickSelected = this.quickFilterChips
+          .slice(this.quickChipsLimit)
+          .some(chip => this.isChecked(chip.group.id, chip.val.id))
+        if (hasHiddenQuickSelected) {
+          this.quickChipsExpanded = true
+        }
+      }
     },
 
     isGroupValuesExpanded(groupId) {
       return !!this.expandedFilterValues[String(groupId)]
-    },
-
-    hasMoreGroupValues(group) {
-      return !!(group && Array.isArray(group.values) && group.values.length > this.filterValuesLimit)
-    },
-
-    getVisibleGroupValues(group) {
-      if (!group || !Array.isArray(group.values)) {
-        return []
-      }
-      if (this.isGroupValuesExpanded(group.id) || group.values.length <= this.filterValuesLimit) {
-        return group.values
-      }
-      return group.values.slice(0, this.filterValuesLimit)
     },
 
     toggleGroupValues(groupId) {
@@ -1686,6 +1746,38 @@ export default {
       )
     },
 
+    getGroupSelectedCount(groupId) {
+      const arr = this.selectedFilters[String(groupId)]
+      return Array.isArray(arr) ? arr.length : 0
+    },
+
+    toggleQuickChip(group, valueId) {
+      const displayType = group && group.display_type ? group.display_type : 'checkbox'
+      if (displayType === 'radio-button' || displayType === 'select') {
+        if (this.isChecked(group.id, valueId)) {
+          this.setFilterValues(group.id, [])
+        } else {
+          this.setFilterValues(group.id, [valueId])
+        }
+        return
+      }
+      this.toggleFilterValue(group.id, valueId)
+    },
+
+    clearQuickFilters() {
+      let changed = false
+      this.quickFilterGroups.forEach(group => {
+        const gid = String(group.id)
+        if (this.selectedFilters[gid] && this.selectedFilters[gid].length) {
+          this.$delete(this.selectedFilters, gid)
+          changed = true
+        }
+      })
+      if (changed) {
+        this.applyFilters()
+      }
+    },
+
     toggleFilterValueSpec() {
       this.radiosSpecification = !this.radiosSpecification
 
@@ -1713,6 +1805,28 @@ export default {
           this.selectedFilters,
           gid,
           current
+        )
+      } else {
+        this.$delete(
+          this.selectedFilters,
+          gid
+        )
+      }
+
+      this.applyFilters()
+    },
+
+    setFilterValues(groupId, valueIds) {
+      const gid = String(groupId)
+      const normalized = Array.isArray(valueIds)
+        ? Array.from(new Set(valueIds.map(v => String(v)).filter(Boolean)))
+        : []
+
+      if (normalized.length) {
+        this.$set(
+          this.selectedFilters,
+          gid,
+          normalized
         )
       } else {
         this.$delete(
@@ -2534,6 +2648,140 @@ export default {
     user-select: none;
   }
 
+  .filter-group__title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .filter-group__selected-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #2A8B1A;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .jf-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 12px;
+    font-family: Roboto, Arial, sans-serif;
+    color: #262447;
+  }
+
+  .jf-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .jf-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 10px 0 16px;
+    border-radius: 20px;
+    border: 0;
+    background: #f2f4f8;
+    color: #262447;
+    font: 400 15px Roboto, Arial, sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: .15s;
+  }
+
+  .jf-chip-all {
+    padding: 0 16px;
+  }
+
+  .jf-chip small {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    box-sizing: border-box;
+    border-radius: 11px;
+    background: #fff;
+    color: #646c9a;
+    font-weight: 500;
+    font-size: 12px;
+    margin: 0;
+    transition: .15s;
+  }
+
+  .jf-chip:hover:not(:disabled):not(.on) {
+    background: #e8ebf2;
+  }
+
+  .jf-chip.on {
+    background: #e8f5ea;
+    color: #1f7a37;
+    font-weight: 500;
+    box-shadow: inset 0 0 0 1.5px #269447;
+  }
+
+  .jf-chip.on small {
+    background: #269447;
+    color: #fff;
+  }
+
+  .jf-chip:focus-visible {
+    outline: 2px solid #269447;
+    outline-offset: 1px;
+  }
+
+  .jf-chip:disabled {
+    opacity: .35;
+    cursor: default;
+  }
+
+  .jf-chip-more {
+    color: #269447;
+    font-weight: 500;
+    padding: 0 16px;
+    background: none;
+    box-shadow: inset 0 0 0 1px #cfe5d4;
+  }
+
+  .jf-reset {
+    height: 36px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: #646c9a;
+    font: 500 13px Roboto, Arial, sans-serif;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .jf-reset:hover {
+    color: #c62828;
+  }
+
+  .jf-reset-chip {
+    height: 40px;
+    padding: 0 10px;
+    align-self: center;
+    font-size: 14px;
+  }
+
   .filter-group__link {
     display: flex;
     cursor: pointer;
@@ -2740,6 +2988,36 @@ export default {
     padding: 14px 18px;
     font-size: 14px;
     font-weight: 700;
+  }
+
+  @media (max-width: 1024px) {
+    .jf-bar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    .jf-chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .jf-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .jf-chip {
+      height: 38px;
+      padding: 0 8px 0 14px;
+      font-size: 14px;
+      flex: 0 0 auto;
+    }
+
+    .jf-chip-all,
+    .jf-chip-more {
+      padding: 0 14px;
+    }
   }
 
   @media (max-width: 992px) {
