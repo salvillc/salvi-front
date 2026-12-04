@@ -164,7 +164,7 @@
                                     </div>
                                     <div class="success-order__list-items-value">
                                         <b>
-                                            {{this.data.total_sum | price-break}}₴
+                                            {{this.data.total_sum | price-break}} ₴
                                         </b>
                                     </div>
                                 </div>

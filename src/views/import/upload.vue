@@ -13,6 +13,21 @@
     </div>
     <div class="section__content">
       <div class="section__content__head">
+        <div class="caption">Налаштування фільтрів при імпорті з 1С</div>
+      </div>
+      <div class="section__box">
+        <v-switch
+          v-model="importPropsEnabled"
+          :label="importPropsEnabled ? 'Приймати фільтри з 1С (масив props)' : 'Не приймати фільтри з 1С (масив props ігнорується)'"
+          color="#269447"
+          :loading="savingPropsSetting"
+          :disabled="savingPropsSetting"
+          @change="toggleImportProps"
+        ></v-switch>
+      </div>
+    </div>
+    <div class="section__content">
+      <div class="section__content__head">
         <div class="caption">Імпорт файлів</div>
       </div>
       <div class="section__box upload__file">
@@ -83,7 +98,9 @@ export default {
       snackMsg: "",
       snackColor: "",
       inProgress: false,
-      loading: false
+      loading: false,
+      importPropsEnabled: true,
+      savingPropsSetting: false
     }
   },
   watch: {
@@ -93,8 +110,47 @@ export default {
   },
   created() {
     this.getDataFromApi()
+    this.getImportPropsSetting()
   },
   methods: {
+    getImportPropsSetting() {
+      this.$api
+        .get("/import/props-setting")
+        .then(response => {
+          if (response.data && response.data.success) {
+            this.importPropsEnabled = !!response.data.enabled
+          }
+        })
+    },
+    toggleImportProps(value) {
+      this.savingPropsSetting = true
+      this.$api
+        .post("/import/props-setting", { enabled: !!value })
+        .then(response => {
+          if (response.data && response.data.success) {
+            this.importPropsEnabled = !!response.data.enabled
+            this.snack = true
+            this.snackColor = "#269447"
+            this.snackMsg = this.importPropsEnabled
+              ? "Прийом фільтрів з 1С увімкнено"
+              : "Прийом фільтрів з 1С вимкнено"
+          } else {
+            this.importPropsEnabled = !value
+            this.snack = true
+            this.snackColor = "#FCBD00"
+            this.snackMsg = "Помилка збереження налаштування!"
+          }
+        })
+        .catch(() => {
+          this.importPropsEnabled = !value
+          this.snack = true
+          this.snackColor = "#FCBD00"
+          this.snackMsg = "Помилка збереження налаштування!"
+        })
+        .finally(() => {
+          this.savingPropsSetting = false
+        })
+    },
     startImport() {
       this.loading = true
       this.$socket.emit("updateOneS", { start: true })

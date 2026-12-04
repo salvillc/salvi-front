@@ -18,154 +18,99 @@
         </v-tooltip>
       </v-btn>
       <div class="section__content__head">
-        <div v-if="specialBread" class="breadcrumbCatalog">
-          <span>{{specialBread}}</span>
-        </div>
-        <div v-else-if="categoryData == null" class="breadcrumbCatalog">
-          <span>Каталог</span>
-        </div>
-        <div v-else class="breadcrumbCatalog">
-          <span v-for="(item, index) in categoryData.breadcrumbs"
-                :key="index">
-            <router-link v-if="(index + 1) != categoryData.breadcrumbs.length" :to="item.link">
-              {{ item.name }}
-            </router-link>
-            <span v-else>
-              {{ item.name }}
-            </span>
+        <BreadcrumbCatalog
+          :special-bread="specialBread"
+          :category-data="categoryData"
+        />
 
-            <svg v-if="(index + 1) != categoryData.breadcrumbs.length" width="6" height="8" viewBox="0 0 6 8" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M2.41494 3.82845L0.293045 1.70731C-0.0974997 1.3169 -0.0975876 0.68375 0.29275 0.293137C0.683233 -0.0976231 1.31667 -0.0978158 1.70729 0.292806L5.24294 3.82845L1.70729 7.36409C1.31667 7.75471 0.683233 7.75452 0.29275 7.36376C-0.0975876 6.97315 -0.0975004 6.34 0.293044 5.94959L2.41494 3.82845Z" fill="#269447"/>
-            </svg>
-          </span>
-        </div>
-
-        <div v-if="catalog_data && !categoryList.length && product_list" style="display: flex; flex-direction: column; align-items: flex-end">
-          <v-dialog
-            v-model="locationModal"
-            :fullscreen="$store.getters['params/mobileView']"
-            persistent
-            max-width="400px"
-          >
-            <template v-slot:activator="{ on }">
-              <div class="location__title">
-                <div v-show="locationName" class="label">Локацiя:</div>
-                <div class="name">
-                  <b class="ellipsis">{{ locationName }}</b>
-                  <v-btn
-                    v-if="
-                    (location_id || (selectedId != undefined && selectedId)) &&
-                      listLocations.length > 1 &&
-                      specification.length
-                  "
-                    icon
-                    flat
-                    color="#19B200"
-                    @click="locationModal = true"
-                  >
-                    <v-icon size="14">create</v-icon>
-                  </v-btn>
-                </div>
-              </div>
-            </template>
-            <v-card>
-              <v-card-title>
-                <span class="headline">Вибір локації</span>
-                <v-spacer />
-              </v-card-title>
-              <v-container grid-list-md>
-                <v-layout wrap>
-                  <v-flex xs12 sm12 class="input-box">
-                    <label>Локації</label>
-                    <v-select
-                      v-model="locationIdSelect"
-                      class="v-select-empty"
-                      hide-details
-                      solo
-                      :items="listLocations"
-                      item-text="name"
-                      item-value="id"
-                      :clearable="false"
-                      :searchable="false"
-                      placeholder=""
-                    />
-                  </v-flex>
-                </v-layout>
-              </v-container>
-
-              <v-card-actions>
-                <v-spacer />
-                <button class="button button__yellow" flat @click="closeModal">
-                  Зберегти
-                </button>
-              </v-card-actions>
-            </v-card>
-          </v-dialog>
+        <div v-if="catalog_data && !categoryList.length && product_list" class="catalog__location-wrap">
+          <div v-if="specification.length && locationName" class="location__title">
+            <div class="label">Локацiя:</div>
+            <div class="name">
+              <b class="ellipsis">{{ locationName }}</b>
+              <v-btn
+                v-if="
+                  (location_id || (selectedId != undefined && selectedId)) &&
+                    listLocations.length > 1 &&
+                    specification.length
+                "
+                icon
+                flat
+                color="#19B200"
+                @click="locationModal = true"
+              >
+                <v-icon size="14">create</v-icon>
+              </v-btn>
+            </div>
+          </div>
         </div>
       </div>
 
+      <v-dialog
+        v-if="specification.length"
+        v-model="locationModal"
+        :fullscreen="$store.getters['params/mobileView']"
+        persistent
+        max-width="400px"
+      >
+        <v-card>
+          <v-card-title>
+            <span class="headline">Вибір локації</span>
+            <v-spacer />
+          </v-card-title>
+          <v-container grid-list-md>
+            <v-layout wrap>
+              <v-flex xs12 sm12 class="input-box">
+                <label>Локації</label>
+                <v-select
+                  v-model="locationIdSelect"
+                  class="v-select-empty"
+                  hide-details
+                  solo
+                  :items="listLocations"
+                  item-text="name"
+                  item-value="id"
+                  :clearable="false"
+                  :searchable="false"
+                  placeholder=""
+                />
+              </v-flex>
+            </v-layout>
+          </v-container>
+
+          <v-card-actions>
+            <v-spacer />
+            <button class="button button__yellow" flat @click="closeModal">
+              Зберегти
+            </button>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
+
       <div v-if="categoryList.length" class="header-nav">
-
-        <v-dialog
-          v-model="locationModal"
-          :fullscreen="$store.getters['params/mobileView']"
-          persistent
-          max-width="400px"
+        <div
+          v-if="specification.length && locationName"
+          class="header-nav__sort-location"
+          @click="listLocations.length > 1 && (locationModal = true)"
         >
-          <template v-slot:activator="{ on }">
-            <div class="header-nav__sort-location">
-              <div v-show="locationName" class="label">Локацiя:</div>
-              <div class="name">
-                <b class="ellipsis">{{ locationName }}</b>
-                <v-btn
-                  v-if="
-                    (location_id || (selectedId != undefined && selectedId)) &&
-                      listLocations.length > 1 &&
-                      specification.length
-                  "
-                  icon
-                  flat
-                  color="#19B200"
-                  @click="locationModal = true"
-                >
-                  <v-icon size="14">create</v-icon>
-                </v-btn>
-              </div>
-            </div>
-          </template>
-          <v-card>
-            <v-card-title>
-              <span class="headline">Вибір локації</span>
-              <v-spacer />
-            </v-card-title>
-            <v-container grid-list-md>
-              <v-layout wrap>
-                <v-flex xs12 sm12 class="input-box">
-                  <label>Локації</label>
-                  <v-select
-                    v-model="locationIdSelect"
-                    class="v-select-empty"
-                    hide-details
-                    solo
-                    :items="listLocations"
-                    item-text="name"
-                    item-value="id"
-                    :clearable="false"
-                    :searchable="false"
-                    placeholder=""
-                  />
-                </v-flex>
-              </v-layout>
-            </v-container>
-
-            <v-card-actions>
-              <v-spacer />
-              <button class="button button__yellow" flat @click="closeModal">
-                Зберегти
-              </button>
-            </v-card-actions>
-          </v-card>
-        </v-dialog>
+          <div class="label">Локацiя:</div>
+          <div class="name">
+            <b class="ellipsis">{{ locationName }}</b>
+            <v-btn
+              v-if="
+                (location_id || (selectedId != undefined && selectedId)) &&
+                  listLocations.length > 1 &&
+                  specification.length
+              "
+              icon
+              flat
+              color="#19B200"
+              @click.stop="locationModal = true"
+            >
+              <v-icon size="14">create</v-icon>
+            </v-btn>
+          </div>
+        </div>
 
         <div class="justify-self-end d-flex filters-box align-center">
           <v-menu
@@ -418,6 +363,7 @@
   import catalog__table from "./catalog__table.vue"
   import catalog__tile from "./catalog__tile.vue"
   import slider_tile from "./slider_tile.vue"
+  import BreadcrumbCatalog from "../../components/catalog/BreadcrumbCatalog.vue"
   import error_page from "../404"
   import create_order from "@/views/orders/create-order"
   import moment from "moment"
@@ -428,7 +374,7 @@
   export default {
     name: "Users",
     // eslint-disable-next-line vue/no-unused-components
-    components: {create_order, filterCategory, error_page, slider_tile, catalog__tile },
+    components: {create_order, filterCategory, error_page, slider_tile, catalog__tile, BreadcrumbCatalog },
     data() {
       return {
         sort_item_open: false,
@@ -1052,11 +998,13 @@
   .header-nav__sort-location {
     display: flex;
     align-items: center;
-    padding: 0 0 0 10px;
+    padding: 0 8px 0 10px;
     border: 1px solid #E3E3E3;
     border-radius: 4px;
     cursor: pointer;
     height: 43px;
+    max-width: 100%;
+    min-width: 0;
     margin-right: .5rem;
     margin-bottom: .5rem;
   }
@@ -1065,10 +1013,28 @@
     display: flex;
     align-items: center;
     padding-left: 10px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .header-nav__sort-location .name b {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .header-nav__sort-location .v-btn {
     margin: 0 0 0 5px;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 768px) {
+    .header-nav__sort-location {
+      width: 100%;
+      margin-right: 0;
+      justify-content: flex-start;
+    }
   }
 
   .header-nav__sort-filter {
@@ -1246,6 +1212,7 @@
     }
     @media (max-width: 768px) {
       width: 100%;
+      padding: 10px 20px 10px 20px;
     }
   }
 
@@ -1335,6 +1302,13 @@
     font-size: 36px;
     font-weight: 600;
     margin-left: 10px;
+  }
+
+  @media (max-width: 768px) {
+    .home__slider-section-title {
+      font-size: 22px;
+      margin-left: 0;
+    }
   }
 
   .home__banners .banner-slider {

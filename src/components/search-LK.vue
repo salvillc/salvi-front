@@ -103,7 +103,7 @@
                     {{ item.name }}
                   </div>
                   <div class="search-head__history-product-price">
-                    {{ item.price | price-break }}₴
+                    {{ item.price | price-break }} ₴
 
                     <div
                       v-if="!item.strict_multiplicity && item.multiplicity > 1"
