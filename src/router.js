@@ -527,6 +527,17 @@ const router = new Router({
           component: () => import("./views/management/banner/list.vue")
         },
         {
+          path: "/management/logos",
+          name: "management_logos",
+          meta: {
+            company: true,
+            title: "Управління логотипами",
+            layout: "main",
+            rule: "managementProductView"
+          },
+          component: () => import("./views/management/logo/list.vue")
+        },
+        {
           path: "/banners-history-elastic",
           name: "management_search",
           meta: {

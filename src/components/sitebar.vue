@@ -192,6 +192,11 @@ export default {
               disabled: !this.$root.rbac.managementProductView
             },
             {
+              href: "/management/logos",
+              title: "Управління логотипами",
+              disabled: !this.$root.rbac.managementProductView
+            },
+            {
               href: "/banners-history-elastic",
               title: "Управління запитами",
               disabled: !this.$root.rbac.managementProductView

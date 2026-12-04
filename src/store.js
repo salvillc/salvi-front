@@ -7,6 +7,7 @@ import permissionStore from "./store/permissionStore.module"
 import chat from "./store/chat.module"
 import basket from "./store/basket.module"
 import category from "./store/category.module"
+import logo from "./store/logo.module"
 
 Vue.use(Vuex)
 
@@ -21,7 +22,8 @@ export default new Vuex.Store({
     permissionStore,
     chat,
     basket,
-    category
+    category,
+    logo
   },
   getters: {}
 })
