@@ -55,6 +55,7 @@
                 >
                   <div class="item__head">
                     <div v-if="item.is_popular && !item.deleted" class="item__top">Топ продажів</div>
+                    <div v-if="item.deleted" class="item__top item__top--not-available">Немає в наявності</div>
                     <v-tooltip v-if="item.is_temperature_conditions " top max-width="320px">
                       <span>Товар вимагає дотримання температурного режиму зберігання</span>
                       <span slot="activator" class="icon__isTemp">
@@ -177,12 +178,6 @@
                           {{item.unit.name}}
                         </div>
                       </div>
-                    </div>
-
-                    <div v-else class="price">
-                      <span style="color: #F24949; font-size: 14px">
-                        Товару немає в наявностi
-                      </span>
                     </div>
 
                     <div v-if="!item.deleted" class="buttons">
@@ -1319,6 +1314,9 @@
     text-transform: uppercase;
     font-size: 13px;
     font-weight: 700;
+  }
+  .item__top--not-available {
+    background: #8A94A6;
   }
   .slider__header-nav {
     margin: 0 5px;

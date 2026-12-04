@@ -118,7 +118,7 @@
         </v-card>
       </v-dialog>
       <div class="catalog__layout">
-        <aside v-if="!hasFilters && !hasRadiosSpecification && categorySearch && categorySearch.length && !searchHasCategory" class="catalog__filters">
+        <aside v-if="!hasFilterSidebar && categorySearch && categorySearch.length && !searchHasCategory" class="catalog__filters">
           <div class="catalog__filters-head">
             <span class="catalog__filters-title-info">
               Для відображення фільтрів оберіть категорію
@@ -133,10 +133,22 @@
             </router-link>
           </div>
         </aside>
-        <aside v-if="hasFilters || hasRadiosSpecification" class="catalog__filters">
+        <aside v-if="hasFilterSidebar" class="catalog__filters">
           <div class="catalog__filters-head">
             <span class="catalog__filters-title">Фільтри</span>
             <span v-if="activeFiltersCount || radiosSpecification" class="catalog__filters-reset" @click="resetFilters">Скинути</span>
+          </div>
+          <div class="filter-group-container filter-availability">
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="inStockOnly ? 'true' : 'false'"
+              :class="['filter-availability__toggle', inStockOnly && 'active']"
+              @click="toggleInStockOnly"
+            >
+              <span class="filter-availability__label">Товари в наявності</span>
+              <span class="filter-availability__track"></span>
+            </button>
           </div>
           <div v-if="hasRadiosSpecification" class="filter-group-container">
             <div class="filter-group">
@@ -186,7 +198,7 @@
 
         </aside>
 
-        <div v-if="hasFilters || hasRadiosSpecification" class="catalog__filters-mobile-btn" @click="filtersMobileOpen = true">
+        <div v-if="hasFilterSidebar" class="catalog__filters-mobile-btn" @click="filtersMobileOpen = true">
           <svg width="16" height="14" viewBox="0 0 18 16" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M0 1C0 0.447715 0.447715 0 1 0H17C17.5523 0 18 0.447715 18 1C18 1.55228 17.5523 2 17 2H1C0.447716 2 0 1.55228 0 1ZM0 8C0 7.44772 0.447715 7 1 7H11C11.5523 7 12 7.44772 12 8C12 8.55229 11.5523 9 11 9H1C0.447715 9 0 8.55229 0 8ZM0 15C0 14.4477 0.447715 14 1 14H7C7.55228 14 8 14.4477 8 15C8 15.5523 7.55228 16 7 16H1C0.447715 16 0 15.5523 0 15Z" fill="#fff"/>
           </svg>
@@ -256,6 +268,7 @@
         >
           <div class="item__head">
             <div v-if="item.is_popular && !item.deleted" class="item__top">Топ продажів</div>
+            <div v-if="item.deleted" class="item__top item__top--not-available">Немає в наявності</div>
             <v-tooltip v-if="item.is_temperature_conditions " top max-width="320px">
               <span>Товар вимагає дотримання температурного режиму зберігання</span>
               <span slot="activator" class="icon__isTemp">
@@ -378,12 +391,6 @@
               </div>
             </div>
 
-            <div v-else class="price">
-              <span style="color: #F24949; font-size: 14px">
-                Товару немає в наявностi
-              </span>
-            </div>
-
             <div v-if="!item.deleted" class="buttons">
               <transition name="scaleBtn">
                 <v-btn
@@ -488,6 +495,18 @@
           </div>
 
           <div class="catalog__filters-modal-body">
+            <div class="filter-group-container filter-availability">
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="inStockOnly ? 'true' : 'false'"
+                :class="['filter-availability__toggle', inStockOnly && 'active']"
+                @click="toggleInStockOnly"
+              >
+                <span class="filter-availability__label">Товари в наявності</span>
+                <span class="filter-availability__track"></span>
+              </button>
+            </div>
 <!--            <div v-if="priceFilterObj" class="filter-group">-->
 <!--              <div class="filter-group__header" @click="toggleGroup('price')">-->
 <!--                <span>{{ priceFilterObj.name }}</span>-->
@@ -748,6 +767,7 @@ export default {
       // --- filters ---
       filters: [],
       selectedFilters: {},
+      inStockOnly: false,
       priceRange: { min: null, max: null },
       priceSelected: { min: null, max: null },
       expandedGroups: {},
@@ -757,6 +777,7 @@ export default {
       quickChipsExpanded: false,
       filtersMobileOpen: false,
       suppressRouteFetch: false,
+      isPruningFilters: false,
   }),
   computed: {
     ...mapGetters("basket", ["newBasketProduct", "idProduct"]),
@@ -799,6 +820,9 @@ export default {
     hasFilters() {
       return this.groupFilters.some(filter => filter.code !== 'price')
     },
+    hasFilterSidebar() {
+      return this.hasFilters || this.hasRadiosSpecification || this.inStockOnly || (Array.isArray(this.filters) && this.filters.length > 0)
+    },
     searchHasCategory() {
       if (this.$route.query.category) {
         return true
@@ -808,6 +832,9 @@ export default {
     },
     activeFiltersCount() {
       let count = Object.values(this.selectedFilters).reduce((acc, arr) => acc + (arr ? arr.length : 0), 0)
+      if (this.inStockOnly) {
+        count++
+      }
       // if (this.priceFilterObj) {
       //   if (this.priceSelected.min !== null && this.priceSelected.min !== undefined && Number(this.priceSelected.min) !== Number(this.priceRange.min)) {
       //     count++
@@ -1645,15 +1672,62 @@ export default {
       } else {
         this.radiosSpecification = false
       }
+
+      this.inStockOnly = query.in_stock === '1' || query.in_stock === 1 || query.in_stock === 'true' || query.in_stock === true
+    },
+
+    pruneStaleSelectedFilters(rawFilters) {
+      const availableByGroup = {}
+      if (Array.isArray(rawFilters)) {
+        rawFilters.forEach(f => {
+          if (f && f.id !== undefined && Array.isArray(f.values)) {
+            availableByGroup[String(f.id)] = new Set(f.values.map(v => String(v.id)))
+          }
+        })
+      }
+
+      let changed = false
+      Object.keys(this.selectedFilters).forEach(gid => {
+        const current = this.selectedFilters[gid]
+        if (!Array.isArray(current) || !current.length) return
+
+        const allowed = availableByGroup[gid]
+        const next = allowed ? current.filter(id => allowed.has(String(id))) : []
+        if (next.length !== current.length) {
+          changed = true
+          if (next.length) {
+            this.$set(this.selectedFilters, gid, next)
+          } else {
+            this.$delete(this.selectedFilters, gid)
+          }
+        }
+      })
+
+      return changed
     },
 
     mergeFiltersFromResponse(rawFilters) {
+      const pruned = this.pruneStaleSelectedFilters(rawFilters)
+
       if (!Array.isArray(rawFilters) || !rawFilters.length) {
         this.filters = []
+        if (pruned && !this.isPruningFilters) {
+          this.isPruningFilters = true
+          this.applyFilters()
+        } else {
+          this.isPruningFilters = false
+        }
         return
       }
 
       this.filters = rawFilters
+
+      if (pruned && !this.isPruningFilters) {
+        this.isPruningFilters = true
+        this.applyFilters()
+        return
+      }
+      this.isPruningFilters = false
 
       const priceObj = rawFilters.find(f => f && f.code === 'price')
 
@@ -1784,6 +1858,12 @@ export default {
       this.applyFilters()
     },
 
+    toggleInStockOnly() {
+      this.inStockOnly = !this.inStockOnly
+
+      this.applyFilters()
+    },
+
     toggleFilterValue(groupId, valueId) {
       const gid = String(groupId)
       const vid = String(valueId)
@@ -1840,6 +1920,7 @@ export default {
 
     resetFilters() {
       this.radiosSpecification = false
+      this.inStockOnly = false
 
       this.selectedFilters = {}
 
@@ -1872,6 +1953,7 @@ export default {
       delete query.sort_order
       delete query.delivery_date
       delete query.specification_only
+      delete query.in_stock
 
       Object.keys(this.selectedFilters).forEach(groupId => {
         const values = this.selectedFilters[groupId]
@@ -1916,6 +1998,10 @@ export default {
         query.specification_only = 1
       }
 
+      if (this.inStockOnly) {
+        query.in_stock = '1'
+      }
+
       return query
     },
 
@@ -1932,10 +2018,12 @@ export default {
         })
         .catch(() => {})
 
-      this.getDataFromApi(true)
+      this.getDataFromApi(true, false, false, false, true)
     },
-    async getDataFromApi(loadCard, scroll = false, loadMore = false, noChangeCategory = false) {
-      this.initFiltersFromUrl()
+    async getDataFromApi(loadCard, scroll = false, loadMore = false, noChangeCategory = false, skipUrlInit = false) {
+      if (!skipUrlInit) {
+        this.initFiltersFromUrl()
+      }
 
       const scrollTop = window.pageYOffset
       if (!loadMore) {
@@ -1981,6 +2069,7 @@ export default {
         delivery_date: this.deliveryDate,
         with_no_date_product: this.dateFilterWithNoDate,
         filters: this.selectedFilters,
+        in_stock: this.inStockOnly,
         // price_min: this.priceSelected.min,
         // price_max: this.priceSelected.max,
       }
@@ -2281,6 +2370,10 @@ export default {
     text-transform: uppercase;
     font-size: 13px;
     font-weight: 700;
+  }
+
+  .item__top--not-available {
+    background: #8A94A6;
   }
   .home__slider-categories {
     display: flex;
@@ -2625,6 +2718,62 @@ export default {
 
   .catalog__filters-reset:hover {
     text-decoration: underline;
+  }
+
+  .filter-availability {
+    border-bottom: 1px solid #EDEDED;
+    padding: 4px 0 14px;
+    margin-bottom: 12px;
+  }
+
+  .filter-availability__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .filter-availability__label {
+    font-size: 13px;
+    color: #262447;
+    line-height: 1.3;
+  }
+
+  .filter-availability__track {
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    background: #D7DCE3;
+    position: relative;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+  }
+
+  .filter-availability__track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transition: transform 0.15s ease;
+  }
+
+  .filter-availability__toggle.active .filter-availability__track {
+    background: #2A8B1A;
+  }
+
+  .filter-availability__toggle.active .filter-availability__track::after {
+    transform: translateX(16px);
   }
 
   .filter-group {
